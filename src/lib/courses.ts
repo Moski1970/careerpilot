@@ -97,7 +97,7 @@ export type CourseRow = {
   education_level: string | null;
 };
 
-export type Candidate = CourseRow & { distance_km: number | null };
+export type Candidate = CourseRow & { distance_km: number | null; provider_name: string };
 
 export async function searchCourses(
   phrases: string[],
@@ -132,10 +132,21 @@ export async function searchCourses(
   const { data: rows, error: e2 } = await db().from("courses").select("*").in("course_run_id", ids);
   if (e2) throw new Error(`Course lookup failed: ${e2.message}`);
   const byId = new Map((rows as CourseRow[]).map((r) => [r.course_run_id, r]));
+
+  // Check 1 (data): the provider exists and can be contacted, and the course hasn't already started.
+  const ukprns = [...new Set((rows as CourseRow[]).map((r) => r.provider_ukprn))];
+  const { data: provs } = await db().from("providers").select("ukprn,name,trading_name,phone,email,website").in("ukprn", ukprns);
+  const providers = new Map((provs ?? []).map((p) => [p.ukprn as string, p]));
+  const today = new Date().toISOString().slice(0, 10);
   return (hits as Array<{ course_run_id: string; distance_km: number | null }>)
     .map((h) => {
       const r = byId.get(h.course_run_id);
-      return r ? { ...r, distance_km: h.distance_km } : null;
+      const p = r ? providers.get(r.provider_ukprn) : undefined;
+      if (!r || !p) return null;
+      const contactable = r.location_phone || r.location_email || r.course_url || r.location_website || p.phone || p.email || p.website;
+      if (!contactable) return null;
+      if (!r.flexible_start && r.start_date && r.start_date < today) return null;
+      return { ...r, distance_km: h.distance_km, provider_name: (p.trading_name || p.name) as string };
     })
     .filter((x): x is Candidate => x !== null);
 }
@@ -145,6 +156,8 @@ export function candidateLine(c: Candidate): string {
   return [
     `id=${c.course_run_id}`,
     `name=${c.course_name}`,
+    `provider=${c.provider_name}`,
+    c.flexible_start ? "start=flexible" : c.start_date ? `start=${c.start_date}` : "",
     c.education_level ? `level=${c.education_level}` : "",
     `mode=${MODES[c.deliver_mode ?? 0] ?? "unknown"}`,
     c.study_mode ? `study=${STUDY[c.study_mode]}` : "",
@@ -208,7 +221,11 @@ export async function toCards(
       distance_km: c.distance_km,
       delivery: MODES[c.deliver_mode ?? 0] ?? "Ask the provider",
       schedule: schedule || "Ask the provider",
-      start: c.flexible_start ? "Flexible start dates" : c.start_date ? `Starts ${formatDate(c.start_date)}` : "Ask the provider",
+      start: c.flexible_start ? "Flexible, ask for the next date" : c.start_date ? formatDate(c.start_date) : "Ask the provider",
+      end: endDate(c),
+      enrol: c.course_url
+        ? "Enrol through the course page, or contact the provider"
+        : "Contact the provider to enrol and ask about deadlines",
       duration: c.duration_value && unit ? `${c.duration_value} ${unit}${c.duration_value === 1 ? "" : "s"}` : "Ask the provider",
       cost:
         c.cost == null
@@ -224,4 +241,17 @@ export async function toCards(
       course_url: c.course_url,
     };
   });
+}
+
+// Approximate end date from the start date and duration, when both are known.
+function endDate(c: CourseRow): string {
+  if (c.flexible_start || !c.start_date || !c.duration_value || !c.duration_unit) return "Ask the provider";
+  const d = new Date(`${c.start_date}T12:00:00Z`);
+  const n = c.duration_value;
+  if (c.duration_unit === 1) d.setUTCDate(d.getUTCDate() + n);
+  else if (c.duration_unit === 2) d.setUTCDate(d.getUTCDate() + n * 7);
+  else if (c.duration_unit === 3) d.setUTCMonth(d.getUTCMonth() + n);
+  else if (c.duration_unit === 4) d.setUTCFullYear(d.getUTCFullYear() + n);
+  else return "Ask the provider";
+  return `About ${d.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}`;
 }

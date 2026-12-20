@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { CareerOption, Pathway, Profile } from "@/lib/schemas";
 import { api, useStored } from "./client";
+import Working from "./Working";
 
 const DISTANCES = [
   { km: 8, label: "About 5 miles" },
@@ -87,13 +88,25 @@ export default function LocationForm({
 
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
+      {busy && (
+        <Working
+          steps={[
+            "Finding your area…",
+            "Working out the steps from where you are to your goal…",
+            "Searching 83,000 courses from the National Careers Service…",
+            "Checking each provider: right course, open to you, contact details…",
+            "Picking the best fits and adding dates, costs and contacts…",
+          ]}
+        />
+      )}
+
       <div className="flex flex-col gap-3 sm:flex-row">
         <button
           type="submit"
           disabled={busy || !location.trim()}
           className="flex-1 rounded-2xl bg-navy px-6 py-4 text-lg font-semibold text-white shadow-lg disabled:opacity-50"
         >
-          {busy ? "Building your pathway… this takes about a minute" : "Build my pathway"}
+          {busy ? "Building your pathway…" : "Build my pathway"}
         </button>
         <button type="button" onClick={onBack} className="rounded-2xl border border-navy/20 px-6 py-4 font-semibold">
           Pick a different goal

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChatTurn } from "@/lib/conversation";
 import type { CareerOption, Cv, Profile, Roles } from "@/lib/schemas";
 import RichText from "./RichText";
+import Working from "./Working";
 import { api, streamChat, useStored } from "./client";
 
 type Tab = "jobs" | "cv" | "interview";
@@ -139,6 +140,7 @@ function JobsTab({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [miles, setMiles] = useState(10);
   const asked = useRef(false);
 
   async function load() {
@@ -165,7 +167,15 @@ function JobsTab({
   if (!roles)
     return (
       <div className="py-12 text-center">
-        {busy && <p className="text-lg">Finding jobs that match what you can already do…</p>}
+        {busy && (
+          <Working
+            steps={[
+              "Looking at what you can already do…",
+              "Finding jobs, apprenticeships and internships that fit…",
+              "Matching your skills to what employers want…",
+            ]}
+          />
+        )}
         {error && (
           <p className="text-red-800">
             {error}{" "}
@@ -192,11 +202,28 @@ function JobsTab({
           placeholder="Postcode or town, for example Bolton"
           className="mt-2 w-full rounded-xl border border-navy/20 px-4 py-3"
         />
+        <label htmlFor="miles" className="mt-3 block font-semibold">
+          How far?
+        </label>
+        <select id="miles" value={miles} onChange={(e) => setMiles(Number(e.target.value))} className="mt-2 rounded-xl border border-navy/20 px-4 py-3">
+          {[5, 10, 20, 40].map((m) => (
+            <option key={m} value={m}>
+              Up to {m} miles
+            </option>
+          ))}
+        </select>
       </div>
+      <p className="text-sm text-navy/70">
+        Job searches only show adverts posted in the last 14 days, so employers are still reading applications.
+        Apprenticeships show the newest first.
+      </p>
       <ul className="space-y-4">
         {roles.roles.map((r) => (
           <li key={r.title} className="rounded-2xl bg-white p-5 shadow-sm">
-            <h2 className="text-xl font-semibold">{r.title}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xl font-semibold">{r.title}</h2>
+              <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-semibold">{TYPE_LABEL[r.type ?? "job"]}</span>
+            </div>
             <p className="mt-2">{r.why_you_fit}</p>
             <h3 className="mt-3 font-semibold">Skills you bring</h3>
             <ul className="mt-1 space-y-1">
@@ -212,22 +239,17 @@ function JobsTab({
               </p>
             )}
             <div className="mt-4 flex flex-wrap gap-2">
-              <a
-                href={`https://www.jobs.service.gov.uk/jobs/search?keywords=${encodeURIComponent(r.search_terms)}${place ? `&location=${encodeURIComponent(place)}` : ""}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-xl bg-navy px-4 py-2 font-semibold text-white"
-              >
-                Search gov.uk Find a job
-              </a>
-              <a
-                href={`https://uk.indeed.com/jobs?q=${encodeURIComponent(r.search_terms)}${place ? `&l=${encodeURIComponent(place)}` : ""}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-xl border border-navy/30 px-4 py-2 font-semibold"
-              >
-                Search Indeed
-              </a>
+              {searchLinks(r.type ?? "job", r.search_terms, place, miles).map((l, i) => (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={i === 0 ? "rounded-xl bg-navy px-4 py-2 font-semibold text-white" : "rounded-xl border border-navy/30 px-4 py-2 font-semibold"}
+                >
+                  {l.label}
+                </a>
+              ))}
             </div>
           </li>
         ))}
@@ -237,6 +259,31 @@ function JobsTab({
       </button>
     </div>
   );
+}
+
+const TYPE_LABEL: Record<Roles["roles"][number]["type"], string> = {
+  job: "Job",
+  apprenticeship: "Apprenticeship",
+  internship: "Internship",
+};
+
+// Searches that only show recent adverts (14 days), so the job is very likely still open.
+function searchLinks(type: Roles["roles"][number]["type"], terms: string, place: string, miles: number) {
+  const q = encodeURIComponent(terms);
+  const l = encodeURIComponent(place);
+  const workHub = `https://www.jobs.service.gov.uk/jobs/search?keywords=${q}&postingDateRange=14${place ? `&location=${l}&milesFromPostcode=${miles}` : ""}`;
+  const indeed = `https://uk.indeed.com/jobs?q=${q}&fromage=14${place ? `&l=${l}&radius=${miles}` : ""}`;
+  const appr = `https://www.findapprenticeship.service.gov.uk/apprenticeships?searchTerm=${q}&sort=AgeAsc${place ? `&location=${l}&distance=${Math.min(miles, 40)}` : ""}`;
+  if (type === "apprenticeship")
+    return [
+      { label: "Search Find an apprenticeship", href: appr },
+      { label: "Search gov.uk Find a job", href: workHub },
+    ];
+  return [
+    { label: "Search gov.uk Find a job", href: workHub },
+    { label: "Search Indeed", href: indeed },
+    ...(type === "internship" ? [] : [{ label: "Apprenticeships like this", href: appr }]),
+  ];
 }
 
 // ---------- 2. CV ----------

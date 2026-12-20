@@ -188,29 +188,31 @@ async function main() {
 
   // Remove courses that are no longer listed.
   if (!dryRun) {
-    // In small chunks, so the database's statement timeout is never hit.
+    // Walk the table in primary-key order (fast, uses the index), then delete stale rows in small chunks.
+    const stale = [];
+    let after = "";
+    for (;;) {
+      let q = supabase.from("courses").select("course_run_id,import_batch").order("course_run_id").limit(1000);
+      if (after) q = q.gt("course_run_id", after);
+      const { data, error } = await q;
+      if (error) {
+        console.warn(`Warning: old-course cleanup skipped (${error.message}).`);
+        stale.length = 0;
+        break;
+      }
+      if (!data.length) break;
+      for (const r of data) if (r.import_batch !== batch) stale.push(r.course_run_id);
+      after = data[data.length - 1].course_run_id;
+    }
     let removed = 0;
-    for (let attempt = 1; ; ) {
-      const { data, error } = await supabase
-        .from("courses")
-        .select("course_run_id")
-        .neq("import_batch", batch)
-        .limit(500);
-      if (!error && data.length === 0) break;
-      let failure = error;
-      if (!error) {
-        const ids = data.map((d) => d.course_run_id);
-        ({ error: failure } = await supabase.from("courses").delete().in("course_run_id", ids));
-        if (!failure) removed += ids.length;
+    for (let i = 0; i < stale.length; i += 200) {
+      const ids = stale.slice(i, i + 200);
+      const { error } = await supabase.from("courses").delete().in("course_run_id", ids);
+      if (error) {
+        console.warn(`Warning: some old courses not removed (${error.message}).`);
+        break;
       }
-      if (failure) {
-        if (attempt++ >= 5) {
-          // The new data is already in; stale rows can wait for next month.
-          console.warn(`Warning: old-course cleanup skipped (${failure.message}).`);
-          break;
-        }
-        await new Promise((r) => setTimeout(r, 5000 * attempt));
-      }
+      removed += ids.length;
     }
     console.log(`Removed old courses: ${removed}`);
   }

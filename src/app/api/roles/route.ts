@@ -20,7 +20,7 @@ export async function POST(request: Request) {
           content: `My strengths profile:\n<document>\n${JSON.stringify(profile, null, 1)}\n</document>\n\nThe direction I chose:\n<document>${JSON.stringify(option)}</document>\n\nWhich jobs could I apply for now?`,
         },
       ],
-      effort: "medium",
+      effort: "low",
     });
     return Response.json({ roles });
   } catch (e) {

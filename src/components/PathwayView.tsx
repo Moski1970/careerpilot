@@ -152,13 +152,17 @@ function Course({ c, onEmail }: { c: CourseCard; onEmail: () => void }) {
     <div className="rounded-xl border border-navy/10 bg-cream p-4">
       <p className="font-semibold">{c.course_name}</p>
       <p className="text-sm text-navy/70">{c.provider}</p>
+      <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+        <Key k="Starts" v={c.start} />
+        <Key k="Ends" v={c.end ?? "Ask the provider"} />
+        <Key k="Cost" v={c.cost} />
+        <Key k="Length" v={c.duration} />
+      </div>
       <p className="mt-2 text-sm">{c.reason}</p>
-      <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
+      <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm">
         <Row k="Where" v={`${c.where}${c.distance_km != null && c.where !== "Online" ? ` (${milesText(c.distance_km)})` : ""}`} />
         <Row k="How" v={`${c.delivery}${c.schedule !== "Ask the provider" ? `, ${c.schedule}` : ""}`} />
-        <Row k="Start" v={c.start} />
-        <Row k="Length" v={c.duration} />
-        <Row k="Cost" v={c.cost} />
+        <Row k="Enrol" v={c.enrol ?? "Contact the provider to enrol"} />
       </dl>
       {c.funding.map((f) => (
         <p key={f} className="mt-2 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900">
@@ -189,6 +193,15 @@ function Course({ c, onEmail }: { c: CourseCard; onEmail: () => void }) {
       <button onClick={onEmail} className="mt-3 rounded-xl bg-gold px-4 py-2.5 font-semibold text-navy">
         Draft an enquiry email
       </button>
+    </div>
+  );
+}
+
+function Key({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="rounded-lg bg-white px-3 py-2">
+      <p className="text-xs font-semibold uppercase tracking-wide text-navy/50">{k}</p>
+      <p className="font-medium">{v}</p>
     </div>
   );
 }

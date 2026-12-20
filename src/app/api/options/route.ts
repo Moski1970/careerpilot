@@ -26,7 +26,7 @@ export async function POST(request: Request) {
           content: `This is my confirmed strengths profile:\n<document>\n${JSON.stringify(profile, null, 1)}\n</document>\n\nWhat careers would suit me?${extra ? `\n${extra}` : ""}`,
         },
       ],
-      effort: "medium",
+      effort: "low",
     });
     return Response.json({ options });
   } catch (e) {

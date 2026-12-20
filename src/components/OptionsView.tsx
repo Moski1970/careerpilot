@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CareerOption, Options, Profile } from "@/lib/schemas";
 import { api } from "./client";
+import Working from "./Working";
 
 const DISTANCE_STYLE: Record<CareerOption["distance"], string> = {
   "ready now": "bg-green-100 text-green-800",
@@ -57,7 +58,16 @@ export default function OptionsView({
   if (!options)
     return (
       <div className="py-16 text-center">
-        {busy && <p className="text-lg">Looking at careers that fit your strengths…</p>}
+        {busy && (
+          <Working
+            steps={[
+              "Reading your strengths profile…",
+              "Matching your strengths to jobs, apprenticeships and courses…",
+              "Checking hours, travel and pay against what you need…",
+              "Writing up your options…",
+            ]}
+          />
+        )}
         {error && (
           <p className="text-red-800">
             {error}{" "}

@@ -3,6 +3,7 @@ import { z } from "zod";
 // ---------- Strengths profile ----------
 export const ProfileSchema = z.object({
   first_name: z.string().describe("The person's first name if they gave it, otherwise an empty string"),
+  age_group: z.enum(["16-18", "19-24", "25+", "not given"]).describe("Only if they said it"),
   summary: z.string().describe("Two or three warm sentences in second person summarising who they are at work"),
   strengths: z
     .array(
@@ -110,7 +111,9 @@ export type CourseCard = {
   delivery: string;
   schedule: string;
   start: string;
+  end: string;
   duration: string;
+  enrol: string;
   cost: string;
   funding: string[];
   entry_requirements: string | null;
@@ -140,6 +143,7 @@ export const RolesSchema = z.object({
     .array(
       z.object({
         title: z.string().describe("A UK job title as it appears in adverts"),
+        type: z.enum(["job", "apprenticeship", "internship"]),
         why_you_fit: z.string().describe("Why they could apply now, pointing at real experience"),
         transferable: z
           .array(

@@ -31,6 +31,8 @@ export async function POST(request: Request) {
             course: course.course_name,
             provider: course.provider,
             start: course.start,
+            end: course.end,
+            length: course.duration,
             schedule: course.schedule,
             cost: course.cost,
             where: course.where,

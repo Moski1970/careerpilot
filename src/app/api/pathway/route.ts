@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       schema: PlanSchema,
       system: PLAN_SYSTEM,
       messages: [{ role: "user", content: `${about}\n\nPlease build my pathway to this goal.` }],
-      effort: "medium",
+      effort: "low",
     });
 
     // 2. Real courses for each course step, from the National Careers Service data.
