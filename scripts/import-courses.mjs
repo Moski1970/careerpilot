@@ -188,8 +188,27 @@ async function main() {
 
   // Remove courses that are no longer listed.
   if (!dryRun) {
-    const { error } = await supabase.from("courses").delete().neq("import_batch", batch);
-    if (error) throw new Error(`Cleanup failed: ${error.message}`);
+    // In small chunks, so the database's statement timeout is never hit.
+    let removed = 0;
+    for (let attempt = 1; ; ) {
+      const { data, error } = await supabase
+        .from("courses")
+        .select("course_run_id")
+        .neq("import_batch", batch)
+        .limit(500);
+      if (!error && data.length === 0) break;
+      let failure = error;
+      if (!error) {
+        const ids = data.map((d) => d.course_run_id);
+        ({ error: failure } = await supabase.from("courses").delete().in("course_run_id", ids));
+        if (!failure) removed += ids.length;
+      }
+      if (failure) {
+        if (attempt++ >= 5) throw new Error(`Cleanup failed: ${failure.message}`);
+        await new Promise((r) => setTimeout(r, 5000 * attempt));
+      }
+    }
+    console.log(`Removed old courses: ${removed}`);
   }
   console.log(dryRun ? "Dry run finished." : `Import ${batch} finished.`);
 }
