@@ -56,7 +56,7 @@ export default function Welcome({
 
       <ol className="grid gap-3 sm:grid-cols-2">
         {[
-          ["1", "Get to know you", "A relaxed chat. About 10 to 15 minutes."],
+          ["1", "Get to know you", "Three quick questions. About 5 minutes."],
           ["2", "Your strengths", "What you're good at, with the proof."],
           ["3", "Career options", "Directions that fit you, explained simply."],
           ["4", "Your pathway", "Real courses, funding and draft emails."],

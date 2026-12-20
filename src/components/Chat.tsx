@@ -102,7 +102,7 @@ export default function Chat({
         </p>
       )}
 
-      {(ready || userCount >= 8) && (
+      {(ready || userCount >= 3) && (
         <div className="rounded-2xl border border-gold bg-gold-soft p-4">
           <p className="font-semibold">{ready ? "I've got a good picture of you." : "Ready when you are."}</p>
           <p className="text-sm text-navy/75">
