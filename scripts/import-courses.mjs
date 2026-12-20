@@ -73,6 +73,10 @@ async function main() {
     console.log(`Importing ${files.courses.title}`);
   }
 
+  if (!dryRun) {
+    const missing = ["SUPABASE_URL", "SUPABASE_SECRET_KEY"].filter((k) => !process.env[k]);
+    if (missing.length) throw new Error(`Missing repository secret(s): ${missing.join(", ")}`);
+  }
   const supabase = dryRun
     ? null
     : createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
