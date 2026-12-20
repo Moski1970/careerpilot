@@ -11,6 +11,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: node scripts/recent-runs.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://nlduqbnjkzrxdjugqbaz.supabase.co' }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - run: node scripts/check-search.mjs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://nlduqbnjkzrxdjugqbaz.supabase.co' }}
