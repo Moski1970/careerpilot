@@ -41,7 +41,7 @@ export async function logRun(task: string, model: string, usage: Usage | null, o
         (u.cache_read_input_tokens ?? 0) * p.read +
         (u.cache_creation_input_tokens ?? 0) * p.write) /
       1_000_000;
-    if (!process.env.SUPABASE_URL) {
+    if (!process.env.SUPABASE_SECRET_KEY) {
       console.log(`[ai] ${task} ${model} $${cost.toFixed(4)}`, u);
       return;
     }
