@@ -204,7 +204,11 @@ async function main() {
         if (!failure) removed += ids.length;
       }
       if (failure) {
-        if (attempt++ >= 5) throw new Error(`Cleanup failed: ${failure.message}`);
+        if (attempt++ >= 5) {
+          // The new data is already in; stale rows can wait for next month.
+          console.warn(`Warning: old-course cleanup skipped (${failure.message}).`);
+          break;
+        }
         await new Promise((r) => setTimeout(r, 5000 * attempt));
       }
     }
