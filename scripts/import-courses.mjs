@@ -107,7 +107,11 @@ async function main() {
   // Providers
   let count = 0;
   let rows = [];
+  const seenProviders = new Set();
   for await (const r of await openCsv(localProviders, providersUrl)) {
+    // The providers file lists some providers more than once; keep the first.
+    if (!r.PROVIDER_UKPRN || seenProviders.has(r.PROVIDER_UKPRN)) continue;
+    seenProviders.add(r.PROVIDER_UKPRN);
     rows.push({
       ukprn: r.PROVIDER_UKPRN,
       name: r.PROVIDER_NAME,
