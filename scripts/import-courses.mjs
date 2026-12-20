@@ -76,6 +76,17 @@ async function main() {
   if (!dryRun) {
     const missing = ["SUPABASE_URL", "SUPABASE_SECRET_KEY"].filter((k) => !process.env[k]);
     if (missing.length) throw new Error(`Missing repository secret(s): ${missing.join(", ")}`);
+    const key = process.env.SUPABASE_SECRET_KEY.trim();
+    const kind = key.startsWith("sb_secret_")
+      ? "secret key"
+      : key.startsWith("sb_publishable_")
+        ? "publishable key (wrong one)"
+        : key.startsWith("eyJ")
+          ? "legacy JWT key"
+          : key.startsWith("http")
+            ? "a URL (wrong value)"
+            : "unrecognised value";
+    console.log(`SUPABASE_SECRET_KEY looks like: ${kind}`);
   }
   const supabase = dryRun
     ? null
