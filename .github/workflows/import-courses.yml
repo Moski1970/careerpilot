@@ -20,5 +20,6 @@ jobs:
       - run: npm ci
       - run: node scripts/import-courses.mjs
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          # The project URL is not secret; a repository secret overrides it if set.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://nlduqbnjkzrxdjugqbaz.supabase.co' }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
