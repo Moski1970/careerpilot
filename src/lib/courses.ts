@@ -13,16 +13,28 @@ export async function locate(input: string): Promise<Place | null> {
   try {
     if (looksLikePostcode) {
       const full = compact.length >= 5;
-      const url = full
-        ? `https://api.postcodes.io/postcodes/${encodeURIComponent(compact)}`
-        : `https://api.postcodes.io/outcodes/${encodeURIComponent(compact)}`;
-      const res = await fetch(url);
+      if (full) {
+        const res = await fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(compact)}`);
+        if (res.ok) {
+          const r = (await res.json()).result;
+          if (r?.latitude)
+            return {
+              lat: r.latitude,
+              lng: r.longitude,
+              label: `${r.postcode}, ${r.admin_district ?? ""}`.replace(/, $/, ""),
+              country: r.country ?? "England",
+            };
+        }
+      }
+      // A mistyped or brand-new full postcode still tells us the area (e.g. BL3).
+      const outcode = full ? compact.slice(0, -3) : compact;
+      const res = await fetch(`https://api.postcodes.io/outcodes/${encodeURIComponent(outcode)}`);
       if (res.ok) {
         const r = (await res.json()).result;
         if (r?.latitude) {
-          const country = full ? r.country : Array.isArray(r.country) ? r.country[0] : r.country;
-          const label = full ? `${r.postcode}, ${r.admin_district ?? ""}`.replace(/, $/, "") : `${r.outcode}`;
-          return { lat: r.latitude, lng: r.longitude, label, country: country ?? "England" };
+          const district = Array.isArray(r.admin_district) ? r.admin_district[0] : r.admin_district;
+          const country = Array.isArray(r.country) ? r.country[0] : r.country;
+          return { lat: r.latitude, lng: r.longitude, label: `${r.outcode}${district ? `, ${district}` : ""}`, country: country ?? "England" };
         }
       }
     }
