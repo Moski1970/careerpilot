@@ -51,15 +51,18 @@ export async function locate(input: string): Promise<Place | null> {
 // ranking courses with more matching words higher.
 export function toTsQuery(phrases: string[]): string | null {
   const stop = new Set(["and", "the", "for", "with", "course", "courses", "in", "of", "to", "a", "an", "uk", "level", "certificate", "diploma", "award", "qualification", "introduction", "intro"]);
-  const words = new Set<string>();
+  // Each phrase must match all its words; any phrase may match. A plain OR of every
+  // word matched too much of the directory and was too slow on the database.
+  const parts = new Set<string>();
   for (const p of phrases) {
-    for (const w of p.toLowerCase().split(/[^a-z0-9]+/)) {
-      if (w.length >= 2 && !/^\d+$/.test(w) && !stop.has(w)) words.add(w);
-    }
+    const words = [...new Set(p.toLowerCase().split(/[^a-z0-9]+/))].filter(
+      (w) => w.length >= 2 && !/^\d+$/.test(w) && !stop.has(w),
+    );
+    // Levels and numbers are left out: they match almost everything. The model checks levels when choosing.
+    if (words.length) parts.add(`(${words.slice(0, 4).map((w) => `${w}:*`).join(" & ")})`);
   }
-  if (words.size === 0) return null;
-  // Levels and numbers are left out: they match almost everything. The model checks levels when choosing.
-  return [...words].map((w) => `${w}:*`).join(" | ");
+  if (parts.size === 0) return null;
+  return [...parts].slice(0, 4).join(" | ");
 }
 
 const MODES: Record<number, string> = { 1: "In person", 2: "Online", 3: "Work based", 4: "Blended (online and in person)" };
@@ -102,17 +105,28 @@ export async function searchCourses(
   radiusKm: number,
   max = 12,
 ): Promise<Candidate[]> {
+  const run = (q: string) =>
+    db().rpc("search_courses", {
+      q,
+      p_lat: place?.lat ?? null,
+      p_lng: place?.lng ?? null,
+      radius_km: radiusKm,
+      include_online: true,
+      max_results: max,
+    });
   const q = toTsQuery(phrases);
   if (!q) return [];
-  const { data: hits, error } = await db().rpc("search_courses", {
-    q,
-    p_lat: place?.lat ?? null,
-    p_lng: place?.lng ?? null,
-    radius_km: radiusKm,
-    include_online: true,
-    max_results: max,
-  });
-  if (error) throw new Error(`Course search failed: ${error.message}`);
+  let { data: hits, error } = await run(q);
+  if (error && phrases.length > 1) {
+    // Too broad or too slow: try the first (most specific) phrase alone.
+    const q1 = toTsQuery(phrases.slice(0, 1));
+    if (q1) ({ data: hits, error } = await run(q1));
+  }
+  if (error) {
+    // A step with no courses is better than no pathway at all.
+    console.error("Course search failed", error.message);
+    return [];
+  }
   const ids = (hits as Array<{ course_run_id: string; distance_km: number | null }>).map((h) => h.course_run_id);
   if (ids.length === 0) return [];
   const { data: rows, error: e2 } = await db().from("courses").select("*").in("course_run_id", ids);
