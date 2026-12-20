@@ -149,7 +149,7 @@ function Course({ c, onEmail }: { c: CourseCard; onEmail: () => void }) {
       <p className="text-sm text-navy/70">{c.provider}</p>
       <p className="mt-2 text-sm">{c.reason}</p>
       <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
-        <Row k="Where" v={`${c.where}${c.distance_km != null && c.where !== "Online" ? ` (about ${Math.round(c.distance_km * 0.621)} miles)` : ""}`} />
+        <Row k="Where" v={`${c.where}${c.distance_km != null && c.where !== "Online" ? ` (${milesText(c.distance_km)})` : ""}`} />
         <Row k="How" v={`${c.delivery}${c.schedule !== "Ask the provider" ? `, ${c.schedule}` : ""}`} />
         <Row k="Start" v={c.start} />
         <Row k="Length" v={c.duration} />
@@ -302,4 +302,9 @@ function EmailModal({
       </div>
     </div>
   );
+}
+
+function milesText(km: number): string {
+  const m = Math.round(km * 0.621);
+  return m < 1 ? "under a mile" : m === 1 ? "about 1 mile" : `about ${m} miles`;
 }
