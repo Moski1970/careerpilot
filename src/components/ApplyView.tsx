@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChatTurn } from "@/lib/conversation";
 import type { CareerOption, Cv, Profile, Roles } from "@/lib/schemas";
+import RichText from "./RichText";
 import { api, streamChat, useStored } from "./client";
 
 type Tab = "jobs" | "cv" | "interview";
@@ -544,7 +545,7 @@ function Bubble({ mine, text }: { mine: boolean; text: string }) {
           mine ? "rounded-br-md bg-navy text-white" : "rounded-bl-md bg-white"
         }`}
       >
-        {text}
+        <RichText text={text} />
       </div>
     </div>
   );

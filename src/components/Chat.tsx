@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChatTurn } from "@/lib/conversation";
 import type { Profile } from "@/lib/schemas";
+import RichText from "./RichText";
 import { api, streamChat } from "./client";
 
 const READY = "[[READY]]";
@@ -163,7 +164,7 @@ function Bubble({ role, text }: { role: "user" | "assistant"; text: string }) {
           mine ? "rounded-br-md bg-navy text-white" : "rounded-bl-md bg-white"
         }`}
       >
-        {clean}
+        <RichText text={clean} />
       </div>
     </div>
   );
