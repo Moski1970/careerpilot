@@ -213,12 +213,12 @@ function JobsTab({
             )}
             <div className="mt-4 flex flex-wrap gap-2">
               <a
-                href={`https://findajob.dwp.gov.uk/search?q=${encodeURIComponent(r.search_terms)}${place ? `&w=${encodeURIComponent(place)}` : ""}`}
+                href={`https://www.jobs.service.gov.uk/jobs/search?keywords=${encodeURIComponent(r.search_terms)}${place ? `&location=${encodeURIComponent(place)}` : ""}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-xl bg-navy px-4 py-2 font-semibold text-white"
               >
-                Search Find a Job
+                Search gov.uk Find a job
               </a>
               <a
                 href={`https://uk.indeed.com/jobs?q=${encodeURIComponent(r.search_terms)}${place ? `&l=${encodeURIComponent(place)}` : ""}`}
