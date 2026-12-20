@@ -144,5 +144,7 @@ export function errorResponse(e: unknown): Response {
     return Response.json({ error: "The AI service had a problem. Please try again." }, { status: 502 });
   }
   console.error(e);
-  return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+  // Test version: a short technical note helps us fix problems testers report.
+  const note = e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 160) : "unknown";
+  return Response.json({ error: `Something went wrong. Please try again. (${note})` }, { status: 500 });
 }
