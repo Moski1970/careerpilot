@@ -247,7 +247,7 @@ export async function toCards(
             : `£${c.cost.toLocaleString("en-GB")}${c.cost_description ? ` (${c.cost_description})` : ""}`,
       funding: fundingNotes(c),
       entry_requirements: c.entry_requirements,
-      phone: c.location_phone || p?.phone || null,
+      phone: ukPhone(c.location_phone || p?.phone || null),
       email: c.location_email || p?.email || null,
       website: c.course_url || c.location_website || p?.website || null,
       course_url: c.course_url,
@@ -266,4 +266,17 @@ function endDate(c: CourseRow): string {
   else if (c.duration_unit === 4) d.setUTCFullYear(d.getUTCFullYear() + n);
   else return "Ask the provider";
   return `About ${d.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}`;
+}
+
+// Tidy phone numbers from the directory, e.g. "1618867070" -> "0161 886 7070".
+function ukPhone(raw: string | null): string | null {
+  if (!raw) return null;
+  let d = raw.replace(/[^\d+]/g, "");
+  if (d.startsWith("+44")) d = "0" + d.slice(3);
+  else if (d.startsWith("44") && d.length === 12) d = "0" + d.slice(2);
+  else if (/^[1-9]\d{9}$/.test(d)) d = "0" + d;
+  if (!/^0\d{10}$/.test(d)) return raw.trim();
+  if (/^0(1\d1|11\d)/.test(d)) return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+  if (/^0(2|3|8|9)/.test(d)) return `${d.slice(0, 3)} ${d.slice(3, 7)} ${d.slice(7)}`;
+  return `${d.slice(0, 5)} ${d.slice(5)}`;
 }

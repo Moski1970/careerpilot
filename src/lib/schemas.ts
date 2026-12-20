@@ -154,7 +154,7 @@ export const RolesSchema = z.object({
           )
           .describe("2 to 4 transferable skills with proof"),
         honest_gap: z.string().describe("Anything they may lack and how to handle it in an application, or an empty string"),
-        search_terms: z.string().describe("2 to 4 words to type into a job site, e.g. 'receptionist part time'"),
+        search_terms: z.string().describe("2 or 3 job-title words to type into a job site, e.g. 'medical receptionist'. No place names"),
       }),
     )
     .describe("3 to 5 roles they could realistically apply for now"),
