@@ -11,15 +11,16 @@ import ProfileView from "./ProfileView";
 import OptionsView from "./OptionsView";
 import LocationForm from "./LocationForm";
 import PathwayView from "./PathwayView";
+import ApplyView from "./ApplyView";
 import { Toast, type ToastMsg } from "./Toast";
 
-export type Stage = "welcome" | "chat" | "profile" | "options" | "location" | "pathway";
+export type Stage = "welcome" | "chat" | "profile" | "options" | "location" | "pathway" | "apply";
 
 const STAGES: Array<{ id: Stage; label: string }> = [
   { id: "chat", label: "Get to know you" },
   { id: "profile", label: "Your strengths" },
   { id: "options", label: "Career options" },
-  { id: "pathway", label: "Your pathway" },
+  { id: "pathway", label: "Your next steps" },
 ];
 
 export default function CareerPilotApp() {
@@ -31,6 +32,7 @@ export default function CareerPilotApp() {
   const [choice, setChoice] = useStored<CareerOption | null>("cp_choice", null);
   const [pathway, setPathway] = useStored<Pathway | null>("cp_pathway", null);
   const [done, setDone] = useStored<number[]>("cp_done", []);
+  const [lastRoute, setLastRoute] = useStored<"grow" | "apply">("cp_route", "grow");
   const [toast, setToast] = useState<ToastMsg | null>(null);
   const [askPass, setAskPass] = useState(false);
 
@@ -54,12 +56,14 @@ export default function CareerPilotApp() {
     setChoice(null);
     setPathway(null);
     setDone([]);
+    setLastRoute("grow");
+    for (const k of ["cp_roles", "cp_cv_out", "cp_interview", "cp_apply_tab"]) localStorage.removeItem(k);
     setStage("welcome");
   }
 
   if (!loaded) return null;
 
-  const stageIndex = STAGES.findIndex((s) => s.id === (stage === "location" ? "pathway" : stage));
+  const stageIndex = STAGES.findIndex((s) => s.id === (stage === "location" || stage === "apply" ? "pathway" : stage));
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -100,7 +104,9 @@ export default function CareerPilotApp() {
             cvText={cvText}
             setCvText={setCvText}
             guard={guard}
-            onStart={() => setStage(profile ? (pathway ? "pathway" : options ? "options" : "profile") : "chat")}
+            onStart={() =>
+              setStage(profile ? (lastRoute === "apply" && choice ? "apply" : pathway ? "pathway" : options ? "options" : "profile") : "chat")
+            }
           />
         )}
         {stage === "chat" && (
@@ -134,11 +140,14 @@ export default function CareerPilotApp() {
             options={options}
             setOptions={setOptions}
             guard={guard}
-            onChoose={(o) => {
+            onChoose={(o, route) => {
+              if (choice?.title !== o.title) {
+                setPathway(null);
+                setDone([]);
+              }
               setChoice(o);
-              setPathway(null);
-              setDone([]);
-              setStage("location");
+              setLastRoute(route);
+              setStage(route === "apply" ? "apply" : "location");
               cheer("You've got a direction 👊", "That's the hardest part done.");
             }}
           />
@@ -165,6 +174,24 @@ export default function CareerPilotApp() {
             guard={guard}
             onChangeGoal={() => setStage("options")}
             onRebuild={() => setStage("location")}
+            onApply={() => {
+              setLastRoute("apply");
+              setStage("apply");
+            }}
+          />
+        )}
+        {stage === "apply" && profile && choice && (
+          <ApplyView
+            profile={profile}
+            choice={choice}
+            cvText={cvText}
+            guard={guard}
+            cheer={cheer}
+            onGrow={() => {
+              setLastRoute("grow");
+              setStage(pathway ? "pathway" : "location");
+            }}
+            onChangeGoal={() => setStage("options")}
           />
         )}
       </main>

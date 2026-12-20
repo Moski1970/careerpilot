@@ -29,6 +29,7 @@ export default function PathwayView({
   guard,
   onChangeGoal,
   onRebuild,
+  onApply,
 }: {
   profile: Profile;
   pathway: Pathway;
@@ -38,6 +39,7 @@ export default function PathwayView({
   guard: (e: unknown) => string;
   onChangeGoal: () => void;
   onRebuild: () => void;
+  onApply: () => void;
 }) {
   const [emailFor, setEmailFor] = useState<CourseCard | null>(null);
   const pct = Math.round((done.length / Math.max(pathway.steps.length, 1)) * 100);
@@ -122,6 +124,9 @@ export default function PathwayView({
       <div className="flex flex-col gap-3 sm:flex-row">
         <button onClick={onRebuild} className="rounded-2xl border border-navy/20 px-6 py-3 font-semibold">
           Search a different area
+        </button>
+        <button onClick={onApply} className="rounded-2xl bg-navy px-6 py-3 font-semibold text-white">
+          Apply now: jobs, CV and interview practice
         </button>
         <button onClick={onChangeGoal} className="rounded-2xl border border-navy/20 px-6 py-3 font-semibold">
           Change my goal

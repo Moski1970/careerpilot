@@ -20,7 +20,7 @@ export default function OptionsView({
   profile: Profile;
   options: Options | null;
   setOptions: (o: Options) => void;
-  onChoose: (o: CareerOption) => void;
+  onChoose: (o: CareerOption, route: "grow" | "apply") => void;
   guard: (e: unknown) => string;
 }) {
   const [busy, setBusy] = useState(false);
@@ -124,9 +124,17 @@ export default function OptionsView({
                 Check pay and job details on the National Careers Service
               </a>
             </details>
-            <button onClick={() => onChoose(o)} className="mt-4 w-full rounded-xl bg-navy px-5 py-3 font-semibold text-white sm:w-auto">
-              This is my goal. Build my pathway
-            </button>
+            <p className="mt-4 text-sm font-semibold">This is my direction. What next?</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <button onClick={() => onChoose(o, "apply")} className={`rounded-xl px-4 py-3 text-left font-semibold ${o.distance === "ready now" ? "bg-navy text-white" : "border border-navy/30"}`}>
+                Apply now
+                <span className="block text-sm font-normal opacity-80">Jobs I can go for today, my CV and interview practice</span>
+              </button>
+              <button onClick={() => onChoose(o, "grow")} className={`rounded-xl px-4 py-3 text-left font-semibold ${o.distance === "ready now" ? "border border-navy/30" : "bg-navy text-white"}`}>
+                Grow my skills
+                <span className="block text-sm font-normal opacity-80">A step-by-step pathway with real courses near me</span>
+              </button>
+            </div>
           </li>
         ))}
       </ul>

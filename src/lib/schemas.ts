@@ -132,3 +132,48 @@ export type Pathway = {
   location_label: string;
   data_month: string;
 };
+
+// ---------- Apply now: roles they could go for today ----------
+export const RolesSchema = z.object({
+  intro: z.string().describe("One or two warm, honest sentences about why they are ready to apply now"),
+  roles: z
+    .array(
+      z.object({
+        title: z.string().describe("A UK job title as it appears in adverts"),
+        why_you_fit: z.string().describe("Why they could apply now, pointing at real experience"),
+        transferable: z
+          .array(
+            z.object({
+              skill: z.string().describe("A skill the employer will want"),
+              proof: z.string().describe("The real thing they did that shows it, in second person"),
+            }),
+          )
+          .describe("2 to 4 transferable skills with proof"),
+        honest_gap: z.string().describe("Anything they may lack and how to handle it in an application, or an empty string"),
+        search_terms: z.string().describe("2 to 4 words to type into a job site, e.g. 'receptionist part time'"),
+      }),
+    )
+    .describe("3 to 5 roles they could realistically apply for now"),
+});
+export type Roles = z.infer<typeof RolesSchema>;
+
+// ---------- Apply now: CV tailored to those roles ----------
+export const CvSchema = z.object({
+  headline: z.string().describe("A short line under their name, e.g. 'Organised, calm medical receptionist'"),
+  profile: z.string().describe("A 3 or 4 sentence personal statement in first person, aimed at the target roles"),
+  key_skills: z.array(z.string()).describe("5 to 8 skills, each backed by their real experience"),
+  experience: z
+    .array(
+      z.object({
+        role: z.string(),
+        where: z.string().describe("Employer or setting. '[Employer name]' if not known"),
+        when: z.string().describe("Dates if known, otherwise '[add dates]'. Never invent dates"),
+        bullets: z.array(z.string()).describe("2 to 5 achievement-focused bullets using only real facts"),
+      }),
+    )
+    .describe("Most recent first. Include caring or volunteering if relevant"),
+  qualifications: z.array(z.string()).describe("Only qualifications they actually have"),
+  extras: z.array(z.string()).describe("Short lines such as driving licence, DBS or interests, only if real"),
+  tips: z.array(z.string()).describe("2 to 4 short tips on how to adapt this CV for each advert, including any [placeholders] they must fill in"),
+});
+export type Cv = z.infer<typeof CvSchema>;
