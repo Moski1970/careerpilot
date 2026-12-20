@@ -6,11 +6,15 @@ const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KE
 });
 const { count, error: ce } = await db.from("courses").select("*", { count: "exact", head: true });
 console.log("courses:", count, ce?.message ?? "");
-const queries = [
-  "supporting:* | teaching:* | learning:* | schools:*",
-  "teaching:* | assistant:*",
-  "functional:* | skills:* | maths:*",
-];
+const queries = process.env.QUERIES
+  ? process.env.QUERIES.split(";")
+  : [
+      "(supporting:* & teaching:* & learning:*) | (teaching:* & assistant:*)",
+      "(functional:* & skills:* & maths:*) | (maths:* & gcse:*)",
+      "(health:* & social:* & care:*)",
+      "(forklift:*) | (fork:* & lift:* & truck:*)",
+      "(team:* & leading:*) | (leadership:* & management:*)",
+    ];
 let failed = false;
 for (const q of queries) {
   const t = Date.now();
